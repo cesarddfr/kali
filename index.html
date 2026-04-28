@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kali Linux Terminal</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --kali-bg: #0a0a0f;
+    --kali-terminal: #0d1117;
+    --kali-bar: #161b22;
+    --kali-blue: #268bd2;
+    --kali-cyan: #2aa198;
+    --kali-green: #4caf50;
+    --kali-red: #e74c3c;
+    --kali-yellow: #f0e68c;
+    --kali-magenta: #d33682;
+    --kali-white: #cdd6f4;
+    --kali-gray: #6c7086;
+    --kali-dim: #313244;
+    --kali-accent: #1e90ff;
+    --kali-prompt-user: #6c91bf;
+    --kali-prompt-at: #89dceb;
+    --kali-prompt-host: #89b4fa;
+    --kali-prompt-path: #a6e3a1;
+    --kali-cursor: #00bfff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--kali-bg);
+    font-family: 'JetBrains Mono', 'Share Tech Mono', monospace;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: var(--kali-white);
+  }
+
+  /* Taskbar */
+  #taskbar {
+    background: var(--kali-bar);
+    height: 32px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border-bottom: 1px solid #1e3a5f;
+    gap: 10px;
+    flex-shrink: 0;
+    z-index: 100;
+  }
+
+  .tb-logo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--kali-prompt-host);
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .tb-logo svg { width: 18px; height: 18px; }
+
+  .tb-sep { width: 1px; height: 18px; background: #2d3748; }
+
+  .tb-item {
+    font-size: 11px;
+    color: var(--kali-gray);
+    padding: 2px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tb-item:hover { background: #1a2332; color: var(--kali-white); }
+
+  .tb-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--kali-gray);
+  }
+
+  #clock { color: var(--kali-white); font-size: 11px; }
+
+  /* Window */
+  #window {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin: 8px;
+    border: 1px solid #1e3a5f;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 0 30px rgba(30, 144, 255, 0.08), 0 0 60px rgba(0,0,0,0.8);
+  }
+
+  /* Window Title Bar */
+  #titlebar {
+    background: linear-gradient(90deg, #1a1f2e 0%, #161b22 100%);
+    height: 30px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 8px;
+    border-bottom: 1px solid #1e3a5f;
+    flex-shrink: 0;
+  }
+
+  .win-btn {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .win-btn:hover { opacity: 0.7; }
+  .btn-close { background: #e74c3c; }
+  .btn-min { background: #f39c12; }
+  .btn-max { background: #27ae60; }
+
+  .win-title {
+    flex: 1;
+    text-align: center;
+    font-size: 11px;
+    color: var(--kali-gray);
+    letter-spacing: 0.5px;
+  }
+
+  .win-title span { color: var(--kali-prompt-host); }
+
+  /* Terminal */
+  #terminal {
+    flex: 1;
+    background: var(--kali-terminal);
+    overflow-y: auto;
+    padding: 12px 16px;
+    font-size: 13px;
+    line-height: 1.6;
+    scroll-behavior: smooth;
+  }
+
+  #terminal::-webkit-scrollbar { width: 6px; }
+  #terminal::-webkit-scrollbar-track { background: #0a0a0f; }
+  #terminal::-webkit-scrollbar-thumb { background: #2d3748; border-radius: 3px; }
+
+  .line { display: flex; flex-wrap: wrap; margin-bottom: 2px; }
+
+  .prompt-user { color: var(--kali-prompt-user); font-weight: 700; }
+  .prompt-at { color: var(--kali-prompt-at); }
+  .prompt-host { color: var(--kali-prompt-host); font-weight: 700; }
+  .prompt-colon { color: var(--kali-white); }
+  .prompt-path { color: var(--kali-prompt-path); font-weight: 500; }
+  .prompt-hash { color: var(--kali-red); font-weight: 700; }
+  .prompt-cmd { color: var(--kali-white); margin-left: 4px; white-space: pre-wrap; word-break: break-all; }
+
+  .output { color: var(--kali-white); white-space: pre-wrap; word-break: break-word; padding-left: 0; }
+  .output.green { color: var(--kali-green); }
+  .output.red { color: var(--kali-red); }
+  .output.yellow { color: var(--kali-yellow); }
+  .output.cyan { color: var(--kali-cyan); }
+  .output.blue { color: var(--kali-blue); }
+  .output.magenta { color: var(--kali-magenta); }
+  .output.gray { color: var(--kali-gray); }
+  .output.dim { color: var(--kali-dim); }
+
+  /* Input Line */
+  #input-line {
+    display: flex;
+    align-items: center;
+    padding: 8px 16px;
+    background: var(--kali-terminal);
+    border-top: 1px solid #1a2332;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .inp-prompt-user { color: var(--kali-prompt-user); font-weight: 700; font-size: 13px; }
+  .inp-prompt-at { color: var(--kali-prompt-at); font-size: 13px; }
+  .inp-prompt-host { color: var(--kali-prompt-host); font-weight: 700; font-size: 13px; }
+  .inp-prompt-colon { color: var(--kali-white); font-size: 13px; }
+  #current-path { color: var(--kali-prompt-path); font-weight: 500; font-size: 13px; }
+  .inp-prompt-hash { color: var(--kali-red); font-weight: 700; font-size: 13px; margin-right: 6px; }
+
+  #cmd-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--kali-white);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    caret-color: var(--kali-cursor);
+    min-width: 100px;
+  }
+
+  /* Autocomplete */
+  #autocomplete {
+    position: fixed;
+    background: #1a1f2e;
+    border: 1px solid #1e3a5f;
+    border-radius: 4px;
+    padding: 4px 0;
+    z-index: 1000;
+    display: none;
+    max-height: 200px;
+    overflow-y: auto;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    min-width: 180px;
+  }
+  .ac-item {
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--kali-white);
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .ac-item:hover, .ac-item.selected { background: #1e3a5f; color: var(--kali-accent); }
+
+  /* MOTD / Banner */
+  .banner { color: var(--kali-blue); font-size: 12px; }
+  .banner-accent { color: var(--kali-accent); }
+</style>
+</head>
+<body>
+
+<!-- Taskbar -->
+<div id="taskbar">
+  <div class="tb-logo">
+    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="50" cy="50" r="48" stroke="#268bd2" stroke-width="3"/>
+      <path d="M50 10 L85 70 H15 Z" fill="#1e90ff" opacity="0.8"/>
+      <circle cx="50" cy="50" r="12" fill="#0d1117" stroke="#268bd2" stroke-width="2"/>
+    </svg>
+    KALI LINUX
+  </div>
+  <div class="tb-sep"></div>
+  <div class="tb-item">Aplicaciones</div>
+  <div class="tb-item">Lugares</div>
+  <div class="tb-item">Sistema</div>
+  <div class="tb-right">
+    <span>root</span>
+    <div class="tb-sep"></div>
+    <span id="clock">00:00:00</span>
+  </div>
+</div>
+
+<!-- Terminal Window -->
+<div id="window">
+  <div id="titlebar">
+    <div class="win-btn btn-close"></div>
+    <div class="win-btn btn-min"></div>
+    <div class="win-btn btn-max"></div>
+    <div class="win-title">root@<span>kali</span>: ~  —  Terminal</div>
+  </div>
+
+  <div id="terminal"></div>
+
+  <div id="input-line">
+    <span class="inp-prompt-user">root</span><span class="inp-prompt-at">@</span><span class="inp-prompt-host">kali</span><span class="inp-prompt-colon">:</span><span id="current-path">~</span><span class="inp-prompt-hash">#</span>
+    <input id="cmd-input" type="text" autocomplete="off" spellcheck="false" autofocus placeholder="" />
+  </div>
+</div>
+
+<div id="autocomplete"></div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+const state = {
+  cwd: '/root',
+  history: [],
+  histIdx: -1,
+  env: {
+    USER: 'root', HOME: '/root', SHELL: '/bin/zsh',
+    PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+    TERM: 'xterm-256color', LANG: 'es_ES.UTF-8',
+    PS1: 'root@kali:~# ', HOSTNAME: 'kali',
+  },
+  aliases: { ll: 'ls -la', la: 'ls -a', l: 'ls -CF', cls: 'clear', q: 'exit' },
+  variables: {},
+};
+
+// ─── Filesystem ──────────────────────────────────────────────────────────────
+const FS = {
+  '/': { type: 'dir', children: ['root','home','etc','var','usr','bin','sbin','lib','tmp','opt','proc','sys','dev','mnt','media'] },
+  '/root': { type: 'dir', children: ['Desktop','Downloads','Documents','.bashrc','.zshrc','.ssh'] },
+  '/root/Desktop': { type: 'dir', children: ['README.txt'] },
+  '/root/Desktop/README.txt': { type: 'file', content: 'Bienvenido a Kali Linux\nHerramienta de pentesting profesional.\n' },
+  '/root/Downloads': { type: 'dir', children: [] },
+  '/root/Documents': { type: 'dir', children: ['notas.txt'] },
+  '/root/Documents/notas.txt': { type: 'file', content: 'Mis notas de pentesting:\n- Escanear red con nmap\n- Usar metasploit para exploits\n- Reportar vulnerabilidades\n' },
+  '/root/.bashrc': { type: 'file', content: '# ~/.bashrc\nexport PS1="root@kali:# "\nalias ll="ls -la"\nalias la="ls -a"\n' },
+  '/root/.zshrc': { type: 'file', content: '# ~/.zshrc\nexport PATH=$PATH:/usr/local/bin\nplugins=(git zsh-autosuggestions)\n' },
+  '/root/.ssh': { type: 'dir', children: ['known_hosts'] },
+  '/root/.ssh/known_hosts': { type: 'file', content: '' },
+  '/home': { type: 'dir', children: ['kali'] },
+  '/home/kali': { type: 'dir', children: ['Desktop','Downloads'] },
+  '/home/kali/Desktop': { type: 'dir', children: [] },
+  '/home/kali/Downloads': { type: 'dir', children: [] },
+  '/etc': { type: 'dir', children: ['passwd','shadow','hosts','hostname','os-release','apt','network'] },
+  '/etc/passwd': { type: 'file', content: 'root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nkali:x:1000:1000:,,,:/home/kali:/bin/bash\n' },
+  '/etc/shadow': { type: 'file', content: 'root:$6$xyz$hashedpassword:19000:0:99999:7:::\n' },
+  '/etc/hosts': { type: 'file', content: '127.0.0.1\tlocalhost\n127.0.1.1\tkali\n::1\t\tlocalhost ip6-localhost ip6-loopback\n192.168.1.1\trouter.local\n' },
+  '/etc/hostname': { type: 'file', content: 'kali\n' },
+  '/etc/os-release': { type: 'file', content: 'PRETTY_NAME="Kali GNU/Linux Rolling"\nNAME="Kali GNU/Linux"\nID=kali\nID_LIKE=debian\nHOME_URL="https://www.kali.org/"\nSUPPORT_URL="https://forums.kali.org/"\nBUG_REPORT_URL="https://bugs.kali.org/"\n' },
+  '/etc/apt': { type: 'dir', children: ['sources.list'] },
+  '/etc/apt/sources.list': { type: 'file', content: 'deb http://http.kali.org/kali kali-rolling main contrib non-free\n' },
+  '/etc/network': { type: 'dir', children: ['interfaces'] },
+  '/etc/network/interfaces': { type: 'file', content: 'auto lo\niface lo inet loopback\nauto eth0\niface eth0 inet dhcp\n' },
+  '/var': { type: 'dir', children: ['log','cache','tmp'] },
+  '/var/log': { type: 'dir', children: ['auth.log','syslog','kern.log'] },
+  '/var/log/auth.log': { type: 'file', content: 'Apr 28 00:01:23 kali sshd[1234]: Accepted password for root from 192.168.1.50 port 22\nApr 28 00:02:00 kali sudo[5678]: root: TTY=pts/0\n' },
+  '/var/log/syslog': { type: 'file', content: 'Apr 28 00:00:01 kali kernel: Linux version 6.1.0-kali9-amd64\nApr 28 00:00:02 kali systemd[1]: Started System Logging Service.\n' },
+  '/var/log/kern.log': { type: 'file', content: 'Apr 28 00:00:01 kali kernel: [    0.000000] Booting Linux on physical CPU 0x0\n' },
+  '/var/cache': { type: 'dir', children: [] },
+  '/var/tmp': { type: 'dir', children: [] },
+  '/tmp': { type: 'dir', children: ['.X11-unix'] },
+  '/tmp/.X11-unix': { type: 'dir', children: [] },
+  '/usr': { type: 'dir', children: ['bin','sbin','local','share','lib'] },
+  '/usr/bin': { type: 'dir', children: ['python3','python','nmap','metasploit','aircrack-ng','wireshark','john','hydra','sqlmap','nikto','burpsuite','hashcat','netcat','curl','wget'] },
+  '/usr/sbin': { type: 'dir', children: ['apache2','nginx','sshd','iptables'] },
+  '/usr/local': { type: 'dir', children: ['bin','lib','share'] },
+  '/usr/local/bin': { type: 'dir', children: [] },
+  '/usr/share': { type: 'dir', children: ['wordlists','metasploit-framework'] },
+  '/usr/share/wordlists': { type: 'dir', children: ['rockyou.txt.gz','dirb','dirbuster','fasttrack.txt'] },
+  '/usr/share/metasploit-framework': { type: 'dir', children: ['modules','data','scripts'] },
+  '/bin': { type: 'dir', children: ['bash','sh','ls','cat','grep','find','ps','kill','chmod','chown','cp','mv','rm','mkdir','rmdir','touch','echo','pwd','whoami','id','uname','df','du','mount','ping','netstat','ss','ip','ifconfig','awk','sed','sort','cut','head','tail','wc','tar','gzip','unzip','file','strings'] },
+  '/sbin': { type: 'dir', children: ['reboot','shutdown','halt','init','fdisk','mkfs','fsck','lvm','mdadm'] },
+  '/proc': { type: 'dir', children: ['cpuinfo','meminfo','version','net','1','self'] },
+  '/proc/cpuinfo': { type: 'file', content: 'processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel name\t: Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz\ncpu MHz\t\t: 2600.000\ncache size\t: 12288 KB\n' },
+  '/proc/meminfo': { type: 'file', content: 'MemTotal:\t\t8192000 kB\nMemFree:\t\t2048000 kB\nMemAvailable:\t\t4096000 kB\nBuffers:\t\t 128000 kB\nCached:\t\t\t1024000 kB\nSwapTotal:\t\t2097148 kB\nSwapFree:\t\t2097148 kB\n' },
+  '/proc/version': { type: 'file', content: 'Linux version 6.1.0-kali9-amd64 (devel@kali.org) (gcc-12 (Debian 12.2.0-14) 12.2.0, GNU ld 2.40)\n' },
+  '/proc/net': { type: 'dir', children: ['dev','tcp','udp'] },
+  '/opt': { type: 'dir', children: ['metasploit-framework','burpsuite'] },
+  '/dev': { type: 'dir', children: ['null','zero','random','urandom','sda','sda1','tty','pts'] },
+  '/sys': { type: 'dir', children: ['class','devices','kernel'] },
+  '/mnt': { type: 'dir', children: [] },
+  '/media': { type: 'dir', children: [] },
+  '/lib': { type: 'dir', children: ['x86_64-linux-gnu','systemd','modules'] },
+};
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+function resolvePath(p) {
+  if (!p || p === '~') return '/root';
+  if (p.startsWith('~/')) p = '/root/' + p.slice(2);
+  if (!p.startsWith('/')) p = state.cwd + '/' + p;
+  const parts = p.split('/').filter(Boolean);
+  const stack = [];
+  for (const part of parts) {
+    if (part === '.') continue;
+    if (part === '..') stack.pop();
+    else stack.push(part);
+  }
+  return '/' + stack.join('/');
+}
+
+function getNode(path) {
+  const resolved = resolvePath(path);
+  return FS[resolved] || null;
+}
+
+function displayPath(path) {
+  if (path === '/root') return '~';
+  if (path.startsWith('/root/')) return '~/' + path.slice(7);
+  return path;
+}
+
+// ─── Output ──────────────────────────────────────────────────────────────────
+const terminal = document.getElementById('terminal');
+
+function print(text, cls = '') {
+  const div = document.createElement('div');
+  div.className = 'output' + (cls ? ' ' + cls : '');
+  div.textContent = text;
+  terminal.appendChild(div);
+  terminal.scrollTop = terminal.scrollHeight;
+}
+
+function printHTML(html) {
+  const div = document.createElement('div');
+  div.className = 'output';
+  div.innerHTML = html;
+  terminal.appendChild(div);
+  terminal.scrollTop = terminal.scrollHeight;
+}
+
+function printPrompt(cmd) {
+  const line = document.createElement('div');
+  line.className = 'line';
+  line.innerHTML =
+    `<span class="prompt-user">root</span>` +
+    `<span class="prompt-at">@</span>` +
+    `<span class="prompt-host">kali</span>` +
+    `<span class="prompt-colon">:</span>` +
+    `<span class="prompt-path">${displayPath(state.cwd)}</span>` +
+    `<span class="prompt-hash">#</span>` +
+    `<span class="prompt-cmd"> ${escapeHtml(cmd)}</span>`;
+  terminal.appendChild(line);
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function blank() {
+  terminal.appendChild(document.createElement('div'));
+}
+
+// ─── Commands ────────────────────────────────────────────────────────────────
+const COMMANDS = {
+
+  help(args) {
+    print('');
+    print('╔══════════════════════════════════════════════════════════╗', 'blue');
+    print('║           KALI LINUX TERMINAL - COMANDOS                 ║', 'blue');
+    print('╚══════════════════════════════════════════════════════════╝', 'blue');
+    print('');
+    const cmds = [
+      ['NAVEGACIÓN & ARCHIVOS',''],
+      ['  ls [-la] [ruta]','Listar archivos y directorios'],
+      ['  cd [ruta]','Cambiar directorio'],
+      ['  pwd','Mostrar directorio actual'],
+      ['  mkdir <dir>','Crear directorio'],
+      ['  touch <archivo>','Crear archivo vacío'],
+      ['  cat <archivo>','Mostrar contenido de archivo'],
+      ['  cp <src> <dst>','Copiar archivo/directorio'],
+      ['  mv <src> <dst>','Mover/renombrar archivo'],
+      ['  rm [-rf] <archivo>','Eliminar archivo/directorio'],
+      ['  find [ruta] [opciones]','Buscar archivos'],
+      ['  grep <patrón> <archivo>','Buscar texto en archivos'],
+      ['  head/tail [-n] <archivo>','Primeras/últimas líneas'],
+      ['  wc <archivo>','Contar líneas/palabras/chars'],
+      ['  chmod <permisos> <archivo>','Cambiar permisos'],
+      ['  chown <user> <archivo>','Cambiar propietario'],
+      ['  file <archivo>','Tipo de archivo'],
+      ['',''],
+      ['SISTEMA',''],
+      ['  ps [-aux]','Listar procesos'],
+      ['  kill [-9] <pid>','Matar proceso'],
+      ['  top','Monitor de procesos'],
+      ['  df [-h]','Uso del disco'],
+      ['  du [-sh] [ruta]','Tamaño de directorio'],
+      ['  free [-h]','Memoria disponible'],
+      ['  uname [-a]','Información del kernel'],
+      ['  uptime','Tiempo encendido'],
+      ['  whoami','Usuario actual'],
+      ['  id','UID/GID del usuario'],
+      ['  env','Variables de entorno'],
+      ['  history','Historial de comandos'],
+      ['  clear','Limpiar pantalla'],
+      ['  echo <texto>','Mostrar texto'],
+      ['  date','Fecha y hora actual'],
+      ['',''],
+      ['RED & PENTESTING',''],
+      ['  ifconfig','Interfaces de red'],
+      ['  ip addr','Direcciones IP'],
+      ['  netstat [-tulpn]','Puertos y conexiones'],
+      ['  ss [-tulpn]','Socket statistics'],
+      ['  ping <host>','Ping a un host'],
+      ['  nmap <opciones> <host>','Escáner de red/puertos'],
+      ['  curl <url>','HTTP client'],
+      ['  wget <url>','Descargar archivo'],
+      ['  nc / netcat <host> <puerto>','Netcat'],
+      ['  arp -a','Tabla ARP'],
+      ['  route','Tabla de rutas'],
+      ['  dig <dominio>','DNS lookup'],
+      ['  whois <dominio>','WHOIS lookup'],
+      ['  hydra','Fuerza bruta credenciales'],
+      ['  john <hash>','John the Ripper'],
+      ['  hashcat','Crackeo de hashes'],
+      ['  sqlmap','Inyección SQL automática'],
+      ['  nikto -h <host>','Escáner web'],
+      ['  aircrack-ng','Suite WiFi'],
+      ['  msfconsole','Metasploit Framework'],
+      ['',''],
+      ['UTILIDADES',''],
+      ['  tar [-czf] <archivo>','Comprimir/extraer'],
+      ['  unzip <archivo>','Descomprimir ZIP'],
+      ['  strings <archivo>','Extraer strings de binario'],
+      ['  base64 [-d] [texto]','Codificar/decodificar base64'],
+      ['  xxd <archivo>','Hexdump'],
+      ['  awk / sed','Procesamiento de texto'],
+      ['  sort / cut','Ordenar/cortar texto'],
+      ['  alias','Ver/crear alias'],
+      ['  export VAR=val','Exportar variable'],
+      ['  which <comando>','Ruta de un comando'],
+      ['  man <comando>','Manual de comando'],
+      ['  apt update/install','Gestión de paquetes'],
+      ['  ssh <user>@<host>','Conexión SSH'],
+      ['  scp <src> <dst>','Copiar via SSH'],
+    ];
+    cmds.forEach(([cmd, desc]) => {
+      if (!cmd) { blank(); return; }
+      if (!desc) { print(cmd, 'cyan'); return; }
+      const pad = cmd.padEnd(36);
+      printHTML(`<span style="color:var(--kali-yellow)">${escapeHtml(pad)}</span><span style="color:var(--kali-gray)">${escapeHtml(desc)}</span>`);
+    });
+    print('');
+    print('Tip: Usa TAB para autocompletar, ↑↓ para historial', 'gray');
+    print('');
+  },
+
+  ls(args) {
+    let showHidden = false, longFormat = false, target = state.cwd;
+    for (const a of args) {
+      if (a.startsWith('-')) {
+        if (a.includes('a')) showHidden = true;
+        if (a.includes('l')) longFormat = true;
+      } else { target = resolvePath(a); }
+    }
+    const node = getNode(target);
+    if (!node) { print(`ls: no se puede acceder a '${args.find(a=>!a.startsWith('-'))||target}': No existe el fichero o el directorio`, 'red'); return; }
+    if (node.type === 'file') { print(target.split('/').pop()); return; }
+    let items = node.children || [];
+    const hidden = ['.','..', '.bashrc','.zshrc','.ssh','.bash_history','.profile'];
+    const allItems = showHidden ? [...['.','..'], ...items] : items.filter(i => !i.startsWith('.'));
+    if (!longFormat) {
+      const line = allItems.map(item => {
+        const fp = resolvePath(target + '/' + item);
+        const n = FS[fp];
+        const isDir = (n && n.type === 'dir') || item === '.' || item === '..';
+        const color = isDir ? 'var(--kali-blue)' : (item.startsWith('.') ? 'var(--kali-gray)' : 'var(--kali-white)');
+        const suffix = isDir ? '/' : '';
+        return `<span style="color:${color};margin-right:12px">${escapeHtml(item)}${suffix}</span>`;
+      }).join('');
+      printHTML(line || '');
+    } else {
+      print('total ' + allItems.length * 4, 'gray');
+      allItems.forEach(item => {
+        const fp = resolvePath(target + '/' + item);
+        const n = FS[fp];
+        const isDir = (n && n.type === 'dir') || item === '.' || item === '..';
+        const perms = isDir ? 'drwxr-xr-x' : '-rw-r--r--';
+        const size = isDir ? '4096' : (n && n.content ? n.content.length : '0');
+        const date = 'abr 28 00:00';
+        const color = isDir ? 'var(--kali-blue)' : (item.startsWith('.') ? 'var(--kali-gray)' : 'var(--kali-white)');
+        printHTML(
+          `<span style="color:var(--kali-gray)">${perms} 1 root root ${String(size).padStart(6)} ${date} </span>` +
+          `<span style="color:${color}">${escapeHtml(item)}${isDir?'/':''}</span>`
+        );
+      });
+    }
+  },
+
+  cd(args) {
+    const target = args[0] || '/root';
+    const resolved = resolvePath(target);
+    const node = FS[resolved];
+    if (!node) { print(`bash: cd: ${target}: No existe el fichero o el directorio`, 'red'); return; }
+    if (node.type !== 'dir') { print(`bash: cd: ${target}: No es un directorio`, 'red'); return; }
+    state.cwd = resolved;
+    document.getElementById('current-path').textContent = displayPath(state.cwd);
+    document.querySelector('.win-title').innerHTML = `root@<span>kali</span>: ${displayPath(state.cwd)}  —  Terminal`;
+  },
+
+  pwd() { print(state.cwd); },
+
+  cat(args) {
+    if (!args.length) { print('cat: falta operando de archivo', 'red'); return; }
+    for (const arg of args) {
+      const path = resolvePath(arg);
+      const node = FS[path];
+      if (!node) { print(`cat: ${arg}: No existe el fichero o el directorio`, 'red'); continue; }
+      if (node.type === 'dir') { print(`cat: ${arg}: Es un directorio`, 'red'); continue; }
+      print(node.content || '');
+    }
+  },
+
+  mkdir(args) {
+    if (!args.length) { print('mkdir: falta el operando', 'red'); return; }
+    for (const arg of args.filter(a=>!a.startsWith('-'))) {
+      const path = resolvePath(arg);
+      if (FS[path]) { print(`mkdir: no se puede crear el directorio '${arg}': El fichero ya existe`, 'red'); continue; }
+      const parent = path.split('/').slice(0,-1).join('/') || '/';
+      const name = path.split('/').pop();
+      if (!FS[parent]) { print(`mkdir: no se puede crear el directorio '${arg}': No existe el fichero o el directorio`, 'red'); continue; }
+      FS[path] = { type: 'dir', children: [] };
+      if (!FS[parent].children.includes(name)) FS[parent].children.push(name);
+      print(``, '');
+    }
+  },
+
+  touch(args) {
+    if (!args.length) { print('touch: falta el operando', 'red'); return; }
+    for (const arg of args) {
+      const path = resolvePath(arg);
+      if (!FS[path]) {
+        const parent = path.split('/').slice(0,-1).join('/') || '/';
+        const name = path.split('/').pop();
+        if (!FS[parent]) { print(`touch: no se puede tocar '${arg}': No existe el fichero o directorio padre`, 'red'); continue; }
+        FS[path] = { type: 'file', content: '' };
+        if (!FS[parent].children.includes(name)) FS[parent].children.push(name);
+      }
+    }
+  },
+
+  echo(args) {
+    let text = args.join(' ');
+    // Replace env vars
+    text = text.replace(/\$(\w+)/g, (m, v) => state.env[v] || state.variables[v] || '');
+    // Remove quotes
+    text = text.replace(/^["']|["']$/g, '');
+    print(text);
+  },
+
+  rm(args) {
+    const flags = args.filter(a=>a.startsWith('-')).join('');
+    const targets = args.filter(a=>!a.startsWith('-'));
+    if (!targets.length) { print('rm: falta el operando', 'red'); return; }
+    for (const t of targets) {
+      const path = resolvePath(t);
+      if (!FS[path]) { print(`rm: no se puede borrar '${t}': No existe el fichero o el directorio`, 'red'); continue; }
+      if (FS[path].type === 'dir' && !flags.includes('r')) { print(`rm: no se puede borrar '${t}': Es un directorio`, 'red'); continue; }
+      const parent = path.split('/').slice(0,-1).join('/') || '/';
+      const name = path.split('/').pop();
+      if (FS[parent]) FS[parent].children = FS[parent].children.filter(c=>c!==name);
+      delete FS[path];
+    }
+  },
+
+  cp(args) {
+    const targets = args.filter(a=>!a.startsWith('-'));
+    if (targets.length < 2) { print('cp: falta el operando', 'red'); return; }
+    const src = resolvePath(targets[0]), dst = resolvePath(targets[1]);
+    if (!FS[src]) { print(`cp: '${targets[0]}': No existe el fichero o el directorio`, 'red'); return; }
+    FS[dst] = JSON.parse(JSON.stringify(FS[src]));
+    const parent = dst.split('/').slice(0,-1).join('/') || '/';
+    const name = dst.split('/').pop();
+    if (FS[parent] && !FS[parent].children.includes(name)) FS[parent].children.push(name);
+  },
+
+  mv(args) {
+    const targets = args.filter(a=>!a.startsWith('-'));
+    if (targets.length < 2) { print('mv: falta el operando', 'red'); return; }
+    const src = resolvePath(targets[0]), dst = resolvePath(targets[1]);
+    if (!FS[src]) { print(`mv: '${targets[0]}': No existe el fichero o el directorio`, 'red'); return; }
+    FS[dst] = FS[src]; delete FS[src];
+    const sp = src.split('/').slice(0,-1).join('/')||'/';
+    const sn = src.split('/').pop();
+    const dp = dst.split('/').slice(0,-1).join('/')||'/';
+    const dn = dst.split('/').pop();
+    if (FS[sp]) FS[sp].children = FS[sp].children.filter(c=>c!==sn);
+    if (FS[dp] && !FS[dp].children.includes(dn)) FS[dp].children.push(dn);
+  },
+
+  find(args) {
+    let startPath = state.cwd, name = null, type = null;
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] === '-name') name = args[++i];
+      else if (args[i] === '-type') type = args[++i];
+      else if (!args[i].startsWith('-')) startPath = resolvePath(args[i]);
+    }
+    const results = [];
+    function walk(p) {
+      const n = FS[p];
+      if (!n) return;
+      const basename = p.split('/').pop();
+      let match = true;
+      if (name) { const re = new RegExp('^' + name.replace(/\*/g,'.*').replace(/\?/g,'.') + '$'); match = re.test(basename); }
+      if (type) match = match && ((type==='d' && n.type==='dir') || (type==='f' && n.type==='file'));
+      if (match && p !== startPath) results.push(p);
+      if (n.type === 'dir') (n.children||[]).forEach(c => walk(p==='/'?'/'+c:p+'/'+c));
+    }
+    walk(resolvePath(startPath));
+    if (!results.length) { } else results.forEach(r => print(r));
+  },
+
+  grep(args) {
+    const flags = args.filter(a=>a.startsWith('-')).join('');
+    const rest = args.filter(a=>!a.startsWith('-'));
+    if (rest.length < 2) { print('grep: uso: grep [opciones] PATRÓN [ARCHIVO...]', 'red'); return; }
+    const pattern = rest[0], files = rest.slice(1);
+    const regex = new RegExp(pattern, flags.includes('i') ? 'gi' : 'g');
+    for (const f of files) {
+      const path = resolvePath(f);
+      const node = FS[path];
+      if (!node || node.type === 'dir') { print(`grep: ${f}: Es un directorio`, 'red'); continue; }
+      const lines = (node.content||'').split('\n');
+      lines.forEach((line, i) => {
+        if (regex.test(line)) {
+          if (flags.includes('n')) print(`${i+1}:${line}`, 'green');
+          else print(line, 'green');
+        }
+      });
+    }
+  },
+
+  head(args) {
+    let n = 10, files = [];
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] === '-n' && args[i+1]) n = parseInt(args[++i]);
+      else if (args[i].match(/^-\d+/)) n = parseInt(args[i].slice(1));
+      else files.push(args[i]);
+    }
+    for (const f of files) {
+      const path = resolvePath(f);
+      const node = FS[path];
+      if (!node) { print(`head: ${f}: No existe`, 'red'); continue; }
+      (node.content||'').split('\n').slice(0, n).forEach(l => print(l));
+    }
+  },
+
+  tail(args) {
+    let n = 10, files = [];
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] === '-n' && args[i+1]) n = parseInt(args[++i]);
+      else if (args[i].match(/^-\d+/)) n = parseInt(args[i].slice(1));
+      else files.push(args[i]);
+    }
+    for (const f of files) {
+      const path = resolvePath(f);
+      const node = FS[path];
+      if (!node) { print(`tail: ${f}: No existe`, 'red'); continue; }
+      const lines = (node.content||'').split('\n');
+      lines.slice(Math.max(0, lines.length-n)).forEach(l => print(l));
+    }
+  },
+
+  wc(args) {
+    const files = args.filter(a=>!a.startsWith('-'));
+    const flags = args.filter(a=>a.startsWith('-')).join('');
+    for (const f of files) {
+      const path = resolvePath(f);
+      const node = FS[path];
+      if (!node || node.type === 'dir') { print(`wc: ${f}: No existe o es directorio`, 'red'); continue; }
+      const c = node.content || '';
+      const lines = c.split('\n').length;
+      const words = c.split(/\s+/).filter(Boolean).length;
+      const chars = c.length;
+      if (flags.includes('l')) print(`${lines} ${f}`);
+      else if (flags.includes('w')) print(`${words} ${f}`);
+      else if (flags.includes('c')) print(`${chars} ${f}`);
+      else print(`  ${lines}  ${words} ${chars} ${f}`);
+    }
+  },
+
+  chmod(args) {
+    if (args.length < 2) { print('chmod: falta el operando', 'red'); return; }
+    print('');
+  },
+
+  chown(args) {
+    if (args.length < 2) { print('chown: falta el operando', 'red'); return; }
+    print('');
+  },
+
+  file(args) {
+    for (const f of args) {
+      const path = resolvePath(f);
+      const node = FS[path];
+      if (!node) { print(`${f}: ERROR opening file`, 'red'); continue; }
+      if (node.type === 'dir') print(`${f}: directory`);
+      else print(`${f}: ASCII text`);
+    }
+  },
+
+  whoami() { print('root'); },
+  id() { print('uid=0(root) gid=0(root) grupos=0(root)'); },
+
+  uname(args) {
+    const all = args.includes('-a');
+    if (all) print('Linux kali 6.1.0-kali9-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.27-1kali1 (2023-05-12) x86_64 GNU/Linux');
+    else if (args.includes('-r')) print('6.1.0-kali9-amd64');
+    else if (args.includes('-m')) print('x86_64');
+    else if (args.includes('-s')) print('Linux');
+    else print('Linux');
+  },
+
+  uptime() {
+    const h = Math.floor(Math.random()*5)+1;
+    print(` ${new Date().toTimeString().slice(0,8)} up ${h}:${String(Math.floor(Math.random()*60)).padStart(2,'0')},  1 user,  load average: 0.${Math.floor(Math.random()*99)}, 0.${Math.floor(Math.random()*99)}, 0.${Math.floor(Math.random()*99)}`);
+  },
+
+  date() { print(new Date().toString()); },
+
+  env() {
+    Object.entries(state.env).forEach(([k,v]) => print(`${k}=${v}`));
+  },
+
+  export(args) {
+    for (const arg of args) {
+      const [k,v] = arg.split('=');
+      if (v !== undefined) state.env[k] = v;
+      else print(`export: ${arg}: no es un identificador válido`, 'yellow');
+    }
+  },
+
+  history() {
+    state.history.forEach((cmd, i) => {
+      printHTML(`<span style="color:var(--kali-gray)">${String(i+1).padStart(4)}</span>  <span>${escapeHtml(cmd)}</span>`);
+    });
+  },
+
+  clear() { terminal.innerHTML = ''; },
+
+  ps(args) {
+    const aux = args.join('').includes('aux') || args.join('').includes('ef');
+    print('  PID TTY          TIME CMD', 'gray');
+    const procs = [
+      ['    1','?','00:00:01','systemd'],
+      ['    2','?','00:00:00','kthreadd'],
+      ['  312','?','00:00:00','NetworkManager'],
+      ['  401','?','00:00:00','sshd'],
+      ['  512','?','00:00:00','apache2'],
+      [' 1024','pts/0','00:00:00','zsh'],
+      [' 2048','pts/0','00:00:00','ps'],
+    ];
+    if (aux) {
+      print('USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND', 'gray');
+      procs.forEach(([pid,,time,cmd]) => {
+        const cpu = (Math.random()*2).toFixed(1), mem = (Math.random()*3).toFixed(1);
+        printHTML(`<span style="color:var(--kali-cyan)">root</span>      ${pid}  ${cpu}  ${mem}  12345  4321 pts/0    S    00:00  ${time} ${escapeHtml(cmd)}`);
+      });
+    } else {
+      procs.forEach(([pid,tty,time,cmd]) => print(`${pid} ${tty.padEnd(12)} ${time} ${cmd}`));
+    }
+  },
+
+  kill(args) {
+    const pids = args.filter(a=>!a.startsWith('-'));
+    if (!pids.length) { print('kill: uso: kill [-señal] pid...', 'red'); return; }
+    pids.forEach(pid => {
+      if (isNaN(pid)) print(`kill: (${pid}): argumentos inválidos`, 'red');
+      else print(``, '');
+    });
+  },
+
+  top() {
+    print('top - ' + new Date().toTimeString().slice(0,8) + ' up 1:23,  1 user,  load average: 0.12, 0.08, 0.05', 'green');
+    print('Tasks:  89 total,   1 running,  88 sleeping,   0 stopped,   0 zombie', 'yellow');
+    print('%Cpu(s):  2.3 us,  1.1 sy,  0.0 ni, 96.4 id,  0.0 wa,  0.0 hi,  0.2 si', 'cyan');
+    print('MiB Mem :   7999.2 total,   2048.0 free,   1024.0 used,   4927.2 buff/cache', 'blue');
+    print('MiB Swap:   2048.0 total,   2048.0 free,      0.0 used.   4096.0 avail Mem', 'blue');
+    print('');
+    print('  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND', 'gray');
+    [['1024','root','20','0','123456','12345','8765','S','2.3','0.2','0:01.23','zsh'],
+     ['512','root','20','0','234567','23456','9876','S','0.3','0.3','0:00.45','apache2'],
+     ['1','root','20','0','345678','4567','3456','S','0.0','0.1','0:01.02','systemd'],
+    ].forEach(r => {
+      printHTML(`<span style="color:var(--kali-cyan)">${r[0].padStart(5)}</span> <span style="color:var(--kali-yellow)">${r[1].padEnd(9)}</span> ${r[2].padStart(3)} ${r[3].padStart(3)} ${r[4].padStart(7)} ${r[5].padStart(6)} ${r[6].padStart(6)} <span style="color:var(--kali-green)">${r[7]}</span> ${r[8].padStart(5)} ${r[9].padStart(5)} ${r[10].padStart(9)} <span style="color:var(--kali-white)">${r[11]}</span>`);
+    });
+    print('');
+    print('(Simulación — presiona cualquier tecla para continuar)', 'gray');
+  },
+
+  df(args) {
+    const human = args.includes('-h');
+    print('Filesystem      Size  Used Avail Use% Mounted on', 'gray');
+    [['udev','3.9G','0','3.9G','0%','/dev'],
+     ['tmpfs','796M','1.1M','795M','1%','/run'],
+     ['/dev/sda1','50G','18G','30G','38%','/'],
+     ['tmpfs','3.9G','0','3.9G','0%','/dev/shm'],
+     ['tmpfs','5.0M','0','5.0M','0%','/run/lock'],
+    ].forEach(([fs,size,used,avail,use,mp]) => {
+      printHTML(`<span style="color:var(--kali-cyan)">${fs.padEnd(16)}</span>${size.padStart(5)} ${used.padStart(5)} ${avail.padStart(6)} <span style="color:${parseInt(use)>80?'var(--kali-red)':'var(--kali-green)'}">${use.padStart(4)}</span> ${mp}`);
+    });
+  },
+
+  du(args) {
+    const human = args.includes('-h') || args.includes('-sh');
+    const target = args.find(a=>!a.startsWith('-')) || '.';
+    const path = resolvePath(target);
+    print(`4.0K\t${path}`);
+  },
+
+  free(args) {
+    const human = args.includes('-h');
+    print('               total        used        free      shared  buff/cache   available', 'gray');
+    print('Mem:            7.8G        1.0G        2.0G       12.0M        4.8G        6.5G');
+    print('Swap:           2.0G          0B        2.0G');
+  },
+
+  ifconfig(args) {
+    print('eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500', 'cyan');
+    print('        inet 192.168.1.100  netmask 255.255.255.0  broadcast 192.168.1.255');
+    print('        inet6 fe80::a00:27ff:fe4e:66a1  prefixlen 64  scopeid 0x20<link>');
+    print('        ether 08:00:27:4e:66:a1  txqueuelen 1000  (Ethernet)');
+    print('        RX packets 12345  bytes 1234567 (1.2 MB)');
+    print('        TX packets 6789  bytes 678901 (678.9 KB)');
+    print('');
+    print('lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536', 'cyan');
+    print('        inet 127.0.0.1  netmask 255.0.0.0');
+    print('        inet6 ::1  prefixlen 128  scopeid 0x10<host>');
+    print('        loop  txqueuelen 1000  (Local Loopback)');
+    print('');
+    print('wlan0: flags=4099<UP,BROADCAST,MULTICAST>  mtu 1500', 'cyan');
+    print('        inet 10.10.10.5  netmask 255.255.255.0  broadcast 10.10.10.255');
+    print('        ether b8:27:eb:a1:b2:c3  txqueuelen 1000  (Ethernet)');
+  },
+
+  ip(args) {
+    const sub = args[0];
+    if (sub === 'addr' || sub === 'a') {
+      print('1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000', 'cyan');
+      print('    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00');
+      print('    inet 127.0.0.1/8 scope host lo');
+      print('    inet6 ::1/128 scope host');
+      print('2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP group default qlen 1000', 'cyan');
+      print('    link/ether 08:00:27:4e:66:a1 brd ff:ff:ff:ff:ff:ff');
+      print('    inet 192.168.1.100/24 brd 192.168.1.255 scope global dynamic eth0');
+      print('    inet6 fe80::a00:27ff:fe4e:66a1/64 scope link');
+    } else if (sub === 'route' || sub === 'r') {
+      print('default via 192.168.1.1 dev eth0 proto dhcp src 192.168.1.100 metric 100');
+      print('192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.100');
+    } else {
+      COMMANDS.ifconfig([]);
+    }
+  },
+
+  netstat(args) {
+    const flags = args.join('');
+    print('Active Internet connections (servers and established)', 'gray');
+    print('Proto Recv-Q Send-Q Local Address           Foreign Address         State', 'gray');
+    [['tcp','0','0','0.0.0.0:22','0.0.0.0:*','LISTEN'],
+     ['tcp','0','0','127.0.0.1:3306','0.0.0.0:*','LISTEN'],
+     ['tcp','0','0','0.0.0.0:80','0.0.0.0:*','LISTEN'],
+     ['tcp','0','0','192.168.1.100:22','192.168.1.50:54321','ESTABLISHED'],
+    ].forEach(([proto,...r]) => {
+      const state = r[r.length-1];
+      const color = state==='LISTEN'?'var(--kali-green)':state==='ESTABLISHED'?'var(--kali-yellow)':'var(--kali-gray)';
+      printHTML(`<span style="color:var(--kali-cyan)">${proto}</span>      ${r[0].padStart(6)}      ${r[1].padStart(6)} ${r[2].padEnd(24)} ${r[3].padEnd(24)} <span style="color:${color}">${state}</span>`);
+    });
+  },
+
+  ss(args) { COMMANDS.netstat(args); },
+
+  ping(args) {
+    const host = args.find(a=>!a.startsWith('-')) || 'localhost';
+    const count = args.includes('-c') ? parseInt(args[args.indexOf('-c')+1]) || 4 : 4;
+    const ip = host === 'localhost' ? '127.0.0.1' : `192.168.1.${Math.floor(Math.random()*254)+1}`;
+    print(`PING ${host} (${ip}) 56(84) bytes of data.`);
+    for (let i = 1; i <= Math.min(count, 4); i++) {
+      const ms = (Math.random()*10 + 0.5).toFixed(3);
+      print(`64 bytes from ${ip}: icmp_seq=${i} ttl=64 time=${ms} ms`, 'green');
+    }
+    print('');
+    print(`--- ${host} ping statistics ---`, 'yellow');
+    print(`${count} packets transmitted, ${count} received, 0% packet loss, time ${count*1000}ms`);
+    print(`rtt min/avg/max/mdev = 0.500/1.234/9.876/2.345 ms`);
+  },
+
+  nmap(args) {
+    const flags = args.filter(a=>a.startsWith('-'));
+    const targets = args.filter(a=>!a.startsWith('-'));
+    const target = targets[0] || '192.168.1.1';
+    const sV = flags.some(f=>f.includes('sV'));
+    const sS = flags.some(f=>f.includes('sS')||f.includes('sT'));
+    const O = flags.some(f=>f.includes('O'));
+    const A = flags.some(f=>f.includes('A'));
+
+    print('');
+    print('Starting Nmap 7.94 ( https://nmap.org ) at ' + new Date().toLocaleString(), 'cyan');
+    print(`Nmap scan report for ${target}`, 'green');
+    print(`Host is up (0.00${Math.floor(Math.random()*90+10)}s latency).`);
+    print('');
+    print('PORT     STATE  SERVICE' + (sV||A ? '         VERSION' : ''), 'gray');
+    const ports = [
+      ['21/tcp','open','ftp', 'vsftpd 3.0.5'],
+      ['22/tcp','open','ssh', 'OpenSSH 9.2p1 Debian'],
+      ['80/tcp','open','http','Apache httpd 2.4.57'],
+      ['443/tcp','open','https','Apache httpd 2.4.57'],
+      ['3306/tcp','open','mysql','MySQL 8.0.33'],
+    ];
+    const shown = A ? ports : ports.slice(0,3);
+    shown.forEach(([port, state, svc, ver]) => {
+      const vStr = (sV||A) ? `\t${ver}` : '';
+      printHTML(`<span style="color:var(--kali-yellow)">${port.padEnd(9)}</span><span style="color:var(--kali-green)">${state.padEnd(7)}</span><span style="color:var(--kali-cyan)">${svc.padEnd(9)}</span>${escapeHtml(vStr)}`);
+    });
+    if (O || A) {
+      print('');
+      print('OS details: Linux 5.x - 6.x', 'magenta');
+    }
+    print('');
+    print(`Nmap done: 1 IP address (1 host up) scanned in ${(Math.random()*5+1).toFixed(2)} seconds`, 'cyan');
+    print('');
+  },
+
+  curl(args) {
+    const flags = args.filter(a=>a.startsWith('-'));
+    const url = args.find(a=>!a.startsWith('-')) || '';
+    if (!url) { print('curl: no URL specified!', 'red'); return; }
+    if (flags.includes('-I')) {
+      print(`HTTP/1.1 200 OK`, 'green');
+      print(`Date: ${new Date().toUTCString()}`);
+      print(`Server: Apache/2.4.57 (Debian)`);
+      print(`Content-Type: text/html; charset=UTF-8`);
+      print(`Connection: keep-alive`);
+    } else {
+      print(`<!-- Respuesta simulada de ${url} -->`, 'gray');
+      print(`<html><head><title>Kali Terminal</title></head>`, 'yellow');
+      print(`<body><h1>200 OK</h1><p>Respuesta simulada.</p></body></html>`, 'yellow');
+    }
+  },
+
+  wget(args) {
+    const url = args.find(a=>!a.startsWith('-')) || '';
+    if (!url) { print('wget: falta la URL', 'red'); return; }
+    const filename = url.split('/').pop() || 'index.html';
+    print(`--${new Date().toISOString()}--  ${url}`, 'cyan');
+    print(`Resolviendo ${url.split('/')[2]}... 93.184.216.34`);
+    print(`Conectando con ${url.split('/')[2]}... conectado.`);
+    print(`Petición HTTP enviada, esperando respuesta... 200 OK`);
+    print(`Longitud: 1234 (1.2K) [text/html]`);
+    print(`Grabando en: '${filename}'`);
+    print('');
+    print(`${filename}       100%[===================>]   1.21K  --.-KB/s    en 0s`, 'green');
+    print('');
+    print(`${new Date().toISOString()} (12.3 MB/s) - '${filename}' guardado [1234/1234]`, 'green');
+    // Simulate file creation
+    const path = resolvePath(filename);
+    FS[path] = { type: 'file', content: `<!-- Descargado de ${url} -->\n` };
+    const parent = state.cwd;
+    if (FS[parent] && !FS[parent].children.includes(filename)) FS[parent].children.push(filename);
+  },
+
+  nc(args) { COMMANDS.netcat(args); },
+  netcat(args) {
+    const host = args.find(a=>!a.startsWith('-')) || '';
+    const port = args.filter(a=>!a.startsWith('-'))[1] || '';
+    if (!host || !port) { print('Uso: nc [opciones] <host> <puerto>', 'red'); return; }
+    print(`Conexión a ${host} ${port} puerto [tcp/*] succeeded!`, 'green');
+    print('(Modo interactivo simulado)', 'gray');
+  },
+
+  arp(args) {
+    print('Address                  HWtype  HWaddress           Flags Mask            Iface', 'gray');
+    print('192.168.1.1              ether   aa:bb:cc:dd:ee:ff   C                     eth0');
+    print('192.168.1.50             ether   11:22:33:44:55:66   C                     eth0');
+  },
+
+  route(args) {
+    print('Kernel IP routing table', 'gray');
+    print('Destination     Gateway         Genmask         Flags Metric Ref    Use Iface', 'gray');
+    print('0.0.0.0         192.168.1.1     0.0.0.0         UG    100    0        0 eth0');
+    print('192.168.1.0     0.0.0.0         255.255.255.0   U     100    0        0 eth0');
+  },
+
+  dig(args) {
+    const domain = args.find(a=>!a.startsWith('-')) || 'kali.org';
+    print('');
+    print(`; <<>> DiG 9.18.16-1~deb12u1-Debian <<>> ${domain}`, 'gray');
+    print(';; global options: +cmd', 'gray');
+    print(';; Got answer:', 'gray');
+    print(';; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 12345', 'gray');
+    print(';; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 0', 'gray');
+    print('');
+    print(';; QUESTION SECTION:');
+    print(`;${domain}.                 IN      A`, 'yellow');
+    print('');
+    print(';; ANSWER SECTION:');
+    const ip = `${Math.floor(Math.random()*200+50)}.${Math.floor(Math.random()*200+50)}.${Math.floor(Math.random()*200)}.${Math.floor(Math.random()*200)}`;
+    print(`${domain}.         300     IN      A       ${ip}`, 'green');
+    print('');
+    print(`;; Query time: ${Math.floor(Math.random()*100)}ms`, 'gray');
+    print(`;; SERVER: 8.8.8.8#53(8.8.8.8)`, 'gray');
+    print(`;; WHEN: ${new Date().toString()}`, 'gray');
+  },
+
+  whois(args) {
+    const domain = args[0] || 'kali.org';
+    print(`Domain Name: ${domain.toUpperCase()}`, 'cyan');
+    print(`Registry Domain ID: 123456789_DOMAIN_COM-VRSN`);
+    print(`Registrar WHOIS Server: whois.example.com`);
+    print(`Updated Date: 2024-01-15T00:00:00Z`);
+    print(`Creation Date: 2013-03-13T00:00:00Z`);
+    print(`Registry Expiry Date: 2025-03-13T00:00:00Z`);
+    print(`Registrar: Example Registrar, LLC`);
+    print(`Registrant Organization: Offensive Security`);
+    print(`Registrant Country: US`);
+    print(`Name Server: NS1.EXAMPLE.COM`);
+  },
+
+  hydra(args) {
+    print('');
+    print('Hydra v9.4 (c) 2022 by van Hauser/THC & David Maciejak', 'cyan');
+    print('[WARNING] Muchos ssh tendrán protección. Esto reducirá el rendimiento.', 'yellow');
+    print('[DATA] max 16 tasks por 1 servidor, global 16 tasks, 0 login pruebas, por task: 1 servidor');
+    const target = args.find(a=>!a.startsWith('-') && !a.startsWith('/')) || '192.168.1.1';
+    print(`[DATA] attacking ssh://${target}:22/`);
+    setTimeout(()=>{
+      print(`[22][ssh] host: ${target}   login: admin   password: password123`, 'green');
+      print('[STATUS] ataque finalizado.', 'gray');
+    }, 800);
+  },
+
+  john(args) {
+    const hashfile = args.find(a=>!a.startsWith('-')) || 'hashes.txt';
+    print('Using default input encoding: UTF-8', 'gray');
+    print('Loaded 1 password hash (sha512crypt, crypt(3) $6$ [SHA512 256/256 AVX2 4x])', 'cyan');
+    print('Cost 1 (iteration count) is 5000 for all loaded hashes');
+    print('Will run 4 OpenMP threads');
+    print('Proceeding with single, rules:Single');
+    setTimeout(()=>{
+      print('Almost done: Processing the remaining candidates.', 'yellow');
+      setTimeout(()=>{
+        print('Proceeding with wordlist:/usr/share/wordlists/rockyou.txt.gz');
+        setTimeout(()=>{
+          print('password123      (root)', 'green');
+          print('1g 0:00:00:03 DONE 2/3 (2024-04-28) 0.3125g/s 4000p/s', 'green');
+          print('Use the "--show" option to display all of the cracked passwords reliably', 'gray');
+        }, 600);
+      }, 400);
+    }, 500);
+  },
+
+  hashcat(args) {
+    print('hashcat (v6.2.6) starting...', 'cyan');
+    print('');
+    print('Device #1: NVIDIA RTX 3080, 10240/10240 MB, 68MCU', 'green');
+    print('');
+    print('Minimum password length supported by kernel: 0');
+    print('Maximum password length supported by kernel: 256');
+    print('');
+    if (args.length === 0) {
+      print('Uso: hashcat -m <modo> -a <ataque> <hashfile> <wordlist>', 'yellow');
+      print('Ejemplo: hashcat -m 0 -a 0 hash.txt rockyou.txt');
+    } else {
+      print('Started: ' + new Date().toLocaleString(), 'gray');
+      print('Status: Running', 'yellow');
+      setTimeout(()=>{ print('5f4dcc3b5aa765d61d8327deb882cf99:password', 'green'); print('Session completed.', 'green'); }, 800);
+    }
+  },
+
+  sqlmap(args) {
+    print('');
+    print('       __H__', 'red');
+    print(' ___ ___[,]_____ ___ ___  {1.7.8#stable}', 'red');
+    print("|_ -| . [)]     | .'| . |", 'red');
+    print("|___|_  [.]_|_|_|__,|  _|", 'red');
+    print('      |_|V...       |_|   https://sqlmap.org', 'red');
+    print('');
+    const url = args.find(a=>a.startsWith('http')) || 'http://target.com/page.php?id=1';
+    print(`[*] starting @ ${new Date().toLocaleString()}`, 'cyan');
+    print(`[INFO] testing connection to the target URL`);
+    setTimeout(()=>{
+      print(`[INFO] testing if the target URL content is stable`, 'cyan');
+      print(`[INFO] target URL content is stable`);
+      print(`[WARNING] heuristic (basic) test shows that GET parameter 'id' might be injectable`, 'yellow');
+      print(`[INFO] testing for SQL injection on GET parameter 'id'`);
+      setTimeout(()=>{
+        print(`[INFO] GET parameter 'id' appears to be 'AND boolean-based blind' injectable`, 'green');
+        print(`[INFO] the back-end DBMS is MySQL`, 'green');
+        print(`back-end DBMS: MySQL >= 5.0 (MariaDB fork)`, 'green');
+      }, 700);
+    }, 500);
+  },
+
+  nikto(args) {
+    const host = args.find(a=>!a.startsWith('-')) || '127.0.0.1';
+    print('- Nikto v2.1.6', 'cyan');
+    print(`---------------------------------------------------------------------------`);
+    print(`+ Target IP:          192.168.1.100`);
+    print(`+ Target Hostname:    ${host}`);
+    print(`+ Target Port:        80`);
+    print(`+ Start Time:         ${new Date().toLocaleString()}`);
+    print(`---------------------------------------------------------------------------`);
+    print(`+ Server: Apache/2.4.57 (Debian)`);
+    print(`+ /: The anti-clickjacking X-Frame-Options header is not present.`, 'yellow');
+    print(`+ /: The X-Content-Type-Options header is not set.`, 'yellow');
+    print(`+ /phpMyAdmin/: phpMyAdmin directory found.`, 'red');
+    print(`+ /admin/: Admin directory found.`, 'red');
+    print(`+ /backup.zip: Backup file found!`, 'red');
+    print(`+ 8909 requests: 0 error(s) and 5 item(s) reported on remote host`, 'green');
+    print(`+ End Time: ${new Date().toLocaleString()} (12 seconds)`, 'cyan');
+  },
+
+  aircrack(args) { COMMANDS['aircrack-ng'](args); },
+  'aircrack-ng'(args) {
+    print('Aircrack-ng 1.7', 'cyan');
+    print('');
+    if (args.length === 0) {
+      print('Uso: aircrack-ng [opciones] <capture.cap> -w <wordlist>', 'yellow');
+      print('  airmon-ng start wlan0     — Modo monitor');
+      print('  airodump-ng wlan0mon      — Capturar tráfico');
+      print('  aireplay-ng -0 wlan0mon   — Deauth attack');
+    } else {
+      print('Opening capture file...', 'gray');
+      print('');
+      print('                                 Aircrack-ng 1.7', 'cyan');
+      print('');
+      print('      [00:00:01] 2048 keys tested (2048.00 k/s)', 'yellow');
+      setTimeout(()=>{
+        print('');
+        print('                         KEY FOUND! [ password123 ]', 'green');
+        print('');
+        print('      Master Key     : CD 69 0D 11 8E AC AA C5 C5 EC 2D 9B 68 E5 C4 B6');
+        print('      Transient Key  : 06 F8 BB F3 B1 55 25 97 CF 62 E7 AA 57 6F 5C 4E');
+      }, 1000);
+    }
+  },
+
+  msfconsole(args) {
+    print('');
+    print('                                                  ', 'red');
+    print('  _______ _______  _______ _______ _______ _______ _______ _______ _______ ', 'red');
+    print(' |   _   |   _   ||   _   |   _   |   _   |   _   |   _   |   _   |       |', 'red');
+    print(' |       |.  1___||   1___|.  1   |.  |   |   1___|.  |   |.  |   |.|   | |', 'red');
+    print(' |.|   | |.  __) ||____   |.  _   |.  |   |____   |.  |   |.  |   `-|.  |-´', 'red');
+    print(' `-|.  |-|:  |   |:  1   |:  |   |:  1   |:  1   |:  1   |:  1   | |:  |  ', 'red');
+    print('   |:  | |::.|   |::.. . |::.|:. |::.. . |::.. . |::.. . |::.. . | |::.|  ', 'red');
+    print('   `---´ `--- ---´`-------`--- ---´`-------`-------`-------`-------´ `---´  ', 'red');
+    print('');
+    print('       =[ metasploit v6.3.20-dev                          ]', 'cyan');
+    print('+ -- --=[ 2342 exploits - 1232 auxiliary - 414 post       ]', 'blue');
+    print('+ -- --=[ 1389 payloads - 46 encoders - 11 nops           ]', 'blue');
+    print('+ -- --=[ 9 evasion                                        ]', 'blue');
+    print('');
+    print('Metasploit tip: Use the search command to find modules', 'gray');
+    print('');
+    print('msf6 > (Simulación - escribe "use", "search", "show exploits")', 'yellow');
+  },
+
+  tar(args) {
+    const flags = args.filter(a=>a.startsWith('-')).join('');
+    const files = args.filter(a=>!a.startsWith('-'));
+    if (flags.includes('c') && files.length >= 2) {
+      print(`tar: Creating archive '${files[0]}'`, 'green');
+      const path = resolvePath(files[0]);
+      FS[path] = { type: 'file', content: '[binary archive data]' };
+      const parent = state.cwd;
+      if (FS[parent] && !FS[parent].children.includes(files[0])) FS[parent].children.push(files[0]);
+    } else if (flags.includes('x') && files[0]) {
+      print(`tar: Extracting '${files[0]}'`, 'green');
+    } else if (flags.includes('t') && files[0]) {
+      print(`${files[0]}`, 'cyan');
+      print('  archivo1.txt');
+      print('  archivo2.txt');
+    } else {
+      print('tar: uso: tar [-czxtvf] archivo.tar.gz [archivos...]', 'yellow');
+    }
+  },
+
+  unzip(args) {
+    const file = args.find(a=>!a.startsWith('-')) || '';
+    if (!file) { print('unzip: falta nombre de archivo', 'red'); return; }
+    print(`Archive:  ${file}`);
+    print('  inflating: README.txt', 'green');
+    print('  inflating: data.txt', 'green');
+  },
+
+  strings(args) {
+    const file = args.find(a=>!a.startsWith('-')) || '';
+    if (!file) { print('strings: falta archivo', 'red'); return; }
+    const path = resolvePath(file);
+    const node = FS[path];
+    if (!node) { print(`strings: '${file}': No existe el fichero`, 'red'); return; }
+    const sample = ['/lib/x86_64-linux-gnu/libc.so.6','GCC: (Debian 12.2.0) 12.2.0',
+      'libpthread.so.0','__stack_chk_fail','malloc','free',
+      'Copyright (C) 2024','Version 1.0.0','GNU General Public License'];
+    sample.forEach(s => print(s));
+  },
+
+  base64(args) {
+    const decode = args.includes('-d') || args.includes('--decode');
+    const text = args.filter(a=>!a.startsWith('-')).join(' ');
+    if (!text) { print('base64: uso: base64 [-d] <texto>', 'yellow'); return; }
+    try {
+      if (decode) print(atob(text));
+      else print(btoa(text));
+    } catch(e) { print('base64: entrada inválida', 'red'); }
+  },
+
+  xxd(args) {
+    const file = args.find(a=>!a.startsWith('-')) || '';
+    if (!file) { print('xxd: falta archivo', 'red'); return; }
+    const path = resolvePath(file);
+    const node = FS[path];
+    const content = (node && node.content) || file;
+    const bytes = [...content.slice(0,64)].map(c => c.charCodeAt(0).toString(16).padStart(2,'0'));
+    for (let i = 0; i < bytes.length; i += 16) {
+      const chunk = bytes.slice(i, i+16);
+      const hex = chunk.join(' ').padEnd(47);
+      const ascii = content.slice(i, i+16).replace(/[^\x20-\x7e]/g, '.');
+      const offset = i.toString(16).padStart(8,'0');
+      printHTML(`<span style="color:var(--kali-gray)">${offset}:</span> <span style="color:var(--kali-cyan)">${hex}</span>  <span style="color:var(--kali-green)">${escapeHtml(ascii)}</span>`);
+    }
+  },
+
+  awk(args) { print('[AWK] Procesador de patrones - simulación activa', 'yellow'); },
+  sed(args) { print('[SED] Editor de streams - simulación activa', 'yellow'); },
+
+  sort(args) {
+    const file = args.find(a=>!a.startsWith('-'));
+    if (!file) return;
+    const path = resolvePath(file);
+    const node = FS[path];
+    if (!node || node.type==='dir') { print(`sort: ${file}: no es archivo`, 'red'); return; }
+    const lines = (node.content||'').split('\n').filter(Boolean).sort();
+    if (args.includes('-r')) lines.reverse();
+    lines.forEach(l => print(l));
+  },
+
+  cut(args) { print('[CUT] Cortar campos - simulación activa', 'yellow'); },
+
+  which(args) {
+    const cmd = args[0];
+    if (!cmd) { print('which: falta argumento', 'red'); return; }
+    const cmds = Object.keys(COMMANDS);
+    if (cmds.includes(cmd)) print(`/usr/bin/${cmd}`);
+    else print(`which: no ${cmd} in (${state.env.PATH})`, 'red');
+  },
+
+  alias(args) {
+    if (!args.length) {
+      Object.entries(state.aliases).forEach(([k,v]) => print(`alias ${k}='${v}'`));
+      return;
+    }
+    for (const arg of args) {
+      const m = arg.match(/^(\w+)=(.+)$/);
+      if (m) state.aliases[m[1]] = m[2].replace(/^['"]|['"]$/g,'');
+      else print(`alias ${arg}='${state.aliases[arg]||'no definido'}'`);
+    }
+  },
+
+  man(args) {
+    const cmd = args[0];
+    if (!cmd) { print('What manual page do you want?', 'red'); return; }
+    print(`MAN(1)                    Manual de Usuario de Linux                    MAN(1)`, 'gray');
+    print('');
+    print(`NOMBRE`, 'yellow');
+    print(`       ${cmd} - comando del sistema`);
+    print('');
+    print(`SINOPSIS`, 'yellow');
+    print(`       ${cmd} [opciones] [argumentos]`);
+    print('');
+    print(`DESCRIPCIÓN`, 'yellow');
+    print(`       El comando '${cmd}' es parte de las utilidades GNU/Linux y Kali Linux.`);
+    print(`       Consulta la documentación oficial para más información.`);
+    print('');
+    print(`OPCIONES`, 'yellow');
+    print(`       -h, --help     Muestra esta ayuda`);
+    print(`       -v, --version  Muestra la versión`);
+    print('');
+    print(`Manual de Kali Linux           Abril 2024              MAN(1)`, 'gray');
+  },
+
+  apt(args) {
+    const sub = args[0];
+    if (sub === 'update') {
+      print('Obj:1 http://http.kali.org/kali kali-rolling InRelease', 'cyan');
+      print('Des:2 http://http.kali.org/kali kali-rolling/main amd64 Packages [19.4 MB]', 'cyan');
+      print('Des:3 http://http.kali.org/kali kali-rolling/contrib amd64 Packages [1.2 MB]');
+      print('Descargados 20.6 MB en 5s (4,120 kB/s)');
+      print('Leyendo lista de paquetes... Hecho', 'green');
+      print('Creando árbol de dependencias... Hecho', 'green');
+      print('Leyendo la información de estado... Hecho', 'green');
+      print('Se pueden actualizar 142 paquetes. Ejecuta «apt list --upgradable» para verlos.', 'yellow');
+    } else if (sub === 'install') {
+      const pkg = args[1] || 'paquete';
+      print(`Leyendo lista de paquetes... Hecho`, 'cyan');
+      print(`Creando árbol de dependencias... Hecho`);
+      print(`Los siguientes paquetes adicionales se instalarán:`);
+      print(`  lib${pkg}0 lib${pkg}-dev`);
+      print(`Paquetes sugeridos:`);
+      print(`  ${pkg}-doc`);
+      print(`Se instalarán los siguientes paquetes NUEVOS:`);
+      print(`  ${pkg} lib${pkg}0 lib${pkg}-dev`);
+      print(`0 actualizados, 3 nuevamente instalados, 0 para eliminar y 0 no actualizados.`);
+      print(`Necesito descargar 1,234 kB de archivos.`, 'yellow');
+      setTimeout(()=>{ print(`Desempaquetando ${pkg}...`); print(`Configurando ${pkg}...`); print(`Procesando disparadores...`); print(`${pkg} instalado correctamente.`, 'green'); }, 600);
+    } else if (sub === 'search') {
+      const query = args[1] || '';
+      print(`kali-linux-full/kali-rolling 2024.1 amd64 [instalado]`, 'green');
+      print(`  Kali Linux Full System`);
+      print(`${query}-tools/kali-rolling 1.0 amd64`);
+      print(`  Herramientas relacionadas con ${query}`);
+    } else if (sub === 'list') {
+      print('Listando...', 'gray');
+      ['nmap/kali-rolling 7.94 amd64 [instalado]',
+       'metasploit-framework/kali-rolling 6.3.20 amd64 [instalado]',
+       'aircrack-ng/kali-rolling 1.7 amd64 [instalado]',
+       'wireshark/kali-rolling 4.0.6 amd64 [instalado]',
+       'john/kali-rolling 1.9.0 amd64 [instalado]',
+       'hydra/kali-rolling 9.4 amd64 [instalado]',
+      ].forEach(p => print(p, 'green'));
+    } else {
+      print(`apt ${sub||''}: comando no reconocido`, 'yellow');
+      print('Uso: apt {update|install|search|list|remove|upgrade|autoremove}', 'gray');
+    }
+  },
+
+  ssh(args) {
+    const target = args.find(a=>!a.startsWith('-')) || '';
+    if (!target) { print('usage: ssh [-46AaCfGgKkMNnqsTtVvXxYy] destination [command]', 'yellow'); return; }
+    print(`The authenticity of host '${target}' can't be established.`, 'yellow');
+    print(`ED25519 key fingerprint is SHA256:abc123def456`);
+    print(`This key is not known by any other names.`);
+    print(`Are you sure you want to continue connecting? (yes/no): (Simulación - conexión bloqueada)`, 'gray');
+  },
+
+  scp(args) {
+    print(`scp: ${args.join(' ')} (Simulación - transferencia segura)`, 'cyan');
+  },
+
+  exit() {
+    print('logout', 'gray');
+    print('');
+    print('Sesión cerrada. Reiniciando...', 'yellow');
+    setTimeout(() => {
+      terminal.innerHTML = '';
+      printBanner();
+    }, 1500);
+  },
+
+  reboot() {
+    print('Broadcast message from root@kali (pts/0):', 'yellow');
+    print('The system is going down for reboot NOW!', 'red');
+    setTimeout(() => { terminal.innerHTML = ''; printBanner(); }, 1500);
+  },
+
+  shutdown(args) { COMMANDS.reboot(); },
+};
+
+// ─── Banner ───────────────────────────────────────────────────────────────────
+function printBanner() {
+  print('');
+  print('  .                                                      .', 'blue');
+  print('  .\'                                                    \'.', 'blue');
+  print(' ,\'                                                      \'.', 'blue');
+  print('.;            .....''''\'\'\'\'\'\'\'\'\'\'\'\'...                  ;.', 'blue');
+  print(".'         .''                         ''.                '.", 'blue');
+  print(';         ;                               ;                ;', 'blue');
+  print(":'       .\'                               '.              ':", 'blue');
+  print(" :      :     .                              :             :", 'blue');
+  print("  ;    ;     :\'                              ;            ;", 'blue');
+  print("   ';  \'    ;                               .\'           '", 'blue');
+  print("     ''.   ;                               ;          .''", 'blue');
+  print("        ''.                             .''         .''", 'blue');
+  print("           '''.                     .'''           ;", 'blue');
+  print("               '''.           .'''\'              :", 'blue');
+  print("                   '''-----'''                  ;", 'blue');
+  print("");
+  print('  ██╗  ██╗ █████╗ ██╗     ██╗    ██╗     ██╗███╗   ██╗██╗   ██╗██╗  ██╗', 'cyan');
+  print('  ██║ ██╔╝██╔══██╗██║     ██║    ██║     ██║████╗  ██║██║   ██║╚██╗██╔╝', 'cyan');
+  print('  █████╔╝ ███████║██║     ██║    ██║     ██║██╔██╗ ██║██║   ██║ ╚███╔╝ ', 'cyan');
+  print('  ██╔═██╗ ██╔══██║██║     ██║    ██║     ██║██║╚██╗██║██║   ██║ ██╔██╗ ', 'cyan');
+  print('  ██║  ██╗██║  ██║███████╗██║    ███████╗██║██║ ╚████║╚██████╔╝██╔╝ ██╗', 'cyan');
+  print('  ╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═╝    ╚══════╝╚═╝╚═╝  ╚═══╝ ╚═════╝ ╚═╝  ╚═╝', 'cyan');
+  print('');
+  printHTML('<span style="color:var(--kali-blue)">┌─────────────────────────────────────────────────────────────┐</span>');
+  printHTML('<span style="color:var(--kali-blue)">│</span>  <span style="color:var(--kali-yellow)">Sistema:</span> Kali GNU/Linux Rolling                            <span style="color:var(--kali-blue)">│</span>');
+  printHTML('<span style="color:var(--kali-blue)">│</span>  <span style="color:var(--kali-yellow)">Kernel: </span> Linux 6.1.0-kali9-amd64                           <span style="color:var(--kali-blue)">│</span>');
+  printHTML('<span style="color:var(--kali-blue)">│</span>  <span style="color:var(--kali-yellow)">Usuario:</span> root                                              <span style="color:var(--kali-blue)">│</span>');
+  printHTML('<span style="color:var(--kali-blue)">│</span>  <span style="color:var(--kali-yellow)">Host:   </span> kali                                              <span style="color:var(--kali-blue)">│</span>');
+  printHTML('<span style="color:var(--kali-blue)">│</span>  <span style="color:var(--kali-yellow)">IP:     </span> 192.168.1.100                                     <span style="color:var(--kali-blue)">│</span>');
+  printHTML('<span style="color:var(--kali-blue)">│</span>  <span style="color:var(--kali-yellow)">Uptime: </span> 0 days, 0 hours, 0 minutes                       <span style="color:var(--kali-blue)">│</span>');
+  printHTML('<span style="color:var(--kali-blue)">└─────────────────────────────────────────────────────────────┘</span>');
+  print('');
+  print('  Escribe "help" para ver todos los comandos disponibles.', 'gray');
+  print('  Usa TAB para autocompletar y ↑↓ para navegar el historial.', 'gray');
+  print('');
+}
+
+// ─── Execute ─────────────────────────────────────────────────────────────────
+function execute(input) {
+  input = input.trim();
+  if (!input) return;
+
+  // Add to history
+  if (state.history[state.history.length-1] !== input)
+    state.history.push(input);
+  state.histIdx = state.history.length;
+
+  printPrompt(input);
+
+  // Resolve aliases
+  const firstWord = input.split(' ')[0];
+  if (state.aliases[firstWord]) {
+    input = state.aliases[firstWord] + input.slice(firstWord.length);
+  }
+
+  // Handle variable assignment
+  if (/^\w+=/.test(input)) {
+    const [k, ...v] = input.split('=');
+    state.variables[k] = v.join('=');
+    return;
+  }
+
+  // Handle export
+  if (input.startsWith('export ')) {
+    const rest = input.slice(7).trim();
+    COMMANDS.export([rest]);
+    return;
+  }
+
+  // Parse pipeline (simple)
+  const parts = input.split('|');
+  const mainCmd = parts[0].trim();
+
+  // Parse command
+  const tokens = mainCmd.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) || [];
+  const cmd = tokens[0];
+  const args = tokens.slice(1).map(t => t.replace(/^["']|["']$/g, ''));
+
+  if (!cmd) return;
+
+  if (COMMANDS[cmd]) {
+    COMMANDS[cmd](args);
+  } else {
+    print(`bash: ${cmd}: no se encontró la orden`, 'red');
+    print(`Escribe "help" para ver los comandos disponibles.`, 'gray');
+  }
+}
+
+// ─── Input Handling ───────────────────────────────────────────────────────────
+const input = document.getElementById('cmd-input');
+const ac = document.getElementById('autocomplete');
+let acIdx = -1;
+
+const allCmds = [
+  ...Object.keys(COMMANDS),
+  ...Object.keys(state.aliases),
+  'export', 'source', 'python3', 'python', 'nano', 'vim', 'vi'
+];
+
+function showAutocomplete(prefix) {
+  const matches = [];
+  const firstToken = prefix.split(' ');
+
+  if (firstToken.length === 1) {
+    // Command completion
+    const p = firstToken[0].toLowerCase();
+    allCmds.filter(c => c.startsWith(p) && c !== p).forEach(c => matches.push(c));
+  } else {
+    // Path completion
+    const pathPart = firstToken[firstToken.length-1];
+    const dir = pathPart.includes('/') ? pathPart.split('/').slice(0,-1).join('/') || '/' : state.cwd;
+    const base = pathPart.split('/').pop();
+    const resolvedDir = resolvePath(dir);
+    const node = FS[resolvedDir];
+    if (node && node.type === 'dir') {
+      node.children.filter(c => c.startsWith(base) && c !== base).forEach(c => {
+        const prefix2 = firstToken.slice(0,-1).join(' ');
+        const dirPrefix = pathPart.includes('/') ? pathPart.split('/').slice(0,-1).join('/') + '/' : '';
+        matches.push((prefix2 ? prefix2 + ' ' : '') + dirPrefix + c);
+      });
+    }
+  }
+
+  if (!matches.length) { ac.style.display = 'none'; return; }
+
+  ac.innerHTML = '';
+  acIdx = -1;
+  matches.slice(0,12).forEach((m, i) => {
+    const div = document.createElement('div');
+    div.className = 'ac-item';
+    div.textContent = m;
+    div.onclick = () => { input.value = m; ac.style.display = 'none'; input.focus(); };
+    ac.appendChild(div);
+  });
+
+  const rect = input.getBoundingClientRect();
+  ac.style.left = rect.left + 'px';
+  ac.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+  ac.style.display = 'block';
+}
+
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    ac.style.display = 'none';
+    execute(input.value);
+    input.value = '';
+  } else if (e.key === 'Tab') {
+    e.preventDefault();
+    showAutocomplete(input.value);
+    if (ac.style.display === 'block' && ac.children.length === 1) {
+      input.value = ac.children[0].textContent;
+      ac.style.display = 'none';
+    }
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (ac.style.display === 'block') {
+      acIdx = Math.max(0, acIdx-1);
+      [...ac.children].forEach((c,i) => c.classList.toggle('selected', i===acIdx));
+      if (ac.children[acIdx]) input.value = ac.children[acIdx].textContent;
+    } else {
+      state.histIdx = Math.max(0, state.histIdx - 1);
+      input.value = state.history[state.histIdx] || '';
+    }
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (ac.style.display === 'block') {
+      acIdx = Math.min(ac.children.length-1, acIdx+1);
+      [...ac.children].forEach((c,i) => c.classList.toggle('selected', i===acIdx));
+      if (ac.children[acIdx]) input.value = ac.children[acIdx].textContent;
+    } else {
+      state.histIdx = Math.min(state.history.length, state.histIdx + 1);
+      input.value = state.history[state.histIdx] || '';
+    }
+  } else if (e.key === 'Escape') {
+    ac.style.display = 'none';
+  } else if (e.key === 'l' && e.ctrlKey) {
+    e.preventDefault();
+    terminal.innerHTML = '';
+  } else if (e.key === 'c' && e.ctrlKey) {
+    e.preventDefault();
+    printPrompt(input.value + '^C');
+    input.value = '';
+    ac.style.display = 'none';
+  }
+});
+
+input.addEventListener('input', () => {
+  if (input.value.length > 0) showAutocomplete(input.value);
+  else ac.style.display = 'none';
+});
+
+document.addEventListener('click', e => {
+  if (!ac.contains(e.target) && e.target !== input) ac.style.display = 'none';
+});
+
+terminal.addEventListener('click', () => input.focus());
+
+// ─── Clock ───────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const t = now.toTimeString().slice(0,8);
+  const d = now.toLocaleDateString('es-ES', {weekday:'short',day:'2-digit',month:'short'});
+  document.getElementById('clock').textContent = `${d}  ${t}`;
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+printBanner();
+input.focus();
+</script>
+</body>
+</html>
